@@ -1,0 +1,218 @@
+
+.inventory-page {
+  width: 100%;
+  max-width: none;
+  color: #172554;
+}
+
+.inventory-header h1 {
+  margin: 0 0 5px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #11224e;
+}
+
+.inventory-header p {
+  margin: 0;
+  font-size: 13px;
+  color: #334155;
+}
+
+.inventory-section-title {
+  margin: 38px 0 5px;
+  font-size: 16px;
+  color: #172554;
+}
+
+.inventory-filters {
+  display: grid;
+  grid-template-columns: 225px 225px auto;
+  align-items: end;
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.inventory-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.inventory-filter label {
+  font-size: 10px;
+  color: #475569;
+}
+
+.inventory-filter select {
+  width: 100%;
+  height: 35px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  color: #1e293b;
+  font-size: 11px;
+}
+
+.inventory-search-button {
+  height: 35px;
+  padding: 0 15px;
+  border: none;
+  border-radius: 6px;
+  background: #2563eb;
+  color: white;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.inventory-search-button:hover,
+.inventory-loan-button:hover {
+  background: #1d4ed8;
+}
+
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 224px));
+  justify-content: space-between;
+  gap: 25px;
+  align-items: stretch;
+}
+
+.inventory-card {
+  width: 100%;
+  min-width: 0;
+  height: 360px;
+  padding: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+}
+
+.inventory-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 18px;
+  font-size: 9px;
+  color: #64748b;
+}
+
+.stock-badge {
+  padding: 4px 7px;
+  border-radius: 5px;
+  font-size: 7px;
+  font-weight: bold;
+}
+
+.stock-badge.available {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.stock-badge.unavailable {
+  background: #fecaca;
+  color: #dc2626;
+}
+
+.inventory-image-container {
+  width: 100%;
+  height: 205px;
+  margin: 4px 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.inventory-image-container img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.inventory-image-placeholder {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.inventory-card-info {
+  padding: 0 1px;
+}
+
+.inventory-card-info h3 {
+  margin: 3px 0 1px;
+  font-size: 13px;
+  color: #172554;
+}
+
+.inventory-card-info p {
+  margin: 2px 0;
+  font-size: 10px;
+  color: #475569;
+}
+
+.inventory-quantity {
+  display: block;
+  margin-top: 5px;
+  color: #16a34a;
+  font-size: 21px;
+  line-height: 22px;
+}
+
+.inventory-card-info .inventory-quantity-label {
+  margin-top: 1px;
+  font-size: 9px;
+  color: #64748b;
+}
+
+.inventory-loan-button {
+  width: 100%;
+  min-height: 30px;
+  margin-top: auto;
+  border: none;
+  border-radius: 0;
+  background: #2563eb;
+  color: white;
+  font-size: 9px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.inventory-loan-button:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+.inventory-empty {
+  margin-top: 25px;
+  color: #64748b;
+}
+
+@media (max-width: 900px) {
+  .inventory-grid {
+    grid-template-columns: repeat(2, minmax(0, 224px));
+    justify-content: start;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .inventory-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .inventory-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inventory-card {
+    max-width: 320px;
+  }
+
+  .inventory-section-title {
+    margin-top: 25px;
+  }
+}

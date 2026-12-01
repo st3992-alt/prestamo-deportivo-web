@@ -1,13 +1,20 @@
-
+﻿
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { apiFetch } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import './Admin.css';
 
 function Admin() {
   const { user } = useAuth();
+  const location = useLocation();
 
   const [users, setUsers] = useState([]);
   const [busquedaUsuario, setBusquedaUsuario] = useState('');
+  const [busquedaInventario, setBusquedaInventario] = useState('');
+  const [busquedaPrestamos, setBusquedaPrestamos] = useState('');
+  const [busquedaRecepcion, setBusquedaRecepcion] = useState('');
+
   const [loans, setLoans] = useState([]);
   const [items, setItems] = useState([]);
   const [deportes, setDeportes] = useState([]);
@@ -17,7 +24,11 @@ function Admin() {
   const [loading, setLoading] = useState(true);
   const [enviando, setEnviando] = useState(false);
 
+  const [activeTab, setActiveTab] = useState('inventario');
+
   const [itemEditando, setItemEditando] = useState(null);
+  const [mostrarFormulario, setMostrarFormulario] = useState(false);
+
   const [codigo, setCodigo] = useState('');
   const [nombre, setNombre] = useState('');
   const [deporte, setDeporte] = useState('');
@@ -26,23 +37,58 @@ function Admin() {
 
   const [devoluciones, setDevoluciones] = useState({});
 
+  // CAMBIAR SECCIÓN DESDE LA BARRA LATERAL
+  useEffect(() => {
+    const pestaña = location.state?.adminTab;
+
+    if (
+      ['inventario', 'prestamos', 'devoluciones', 'usuarios'].includes(pestaña)
+    ) {
+      setActiveTab(pestaña);
+      setError('');
+      setMessage('');
+    }
+  }, [location.state]);
+
+  // CARGAR INFORMACIÓN
   async function cargarDatos() {
     try {
       setLoading(true);
       setError('');
 
-      const [usersResponse, loansResponse, itemsResponse, sportsResponse] =
-        await Promise.all([
-          apiFetch('/api/users'),
-          apiFetch('/api/sports/loans'),
-          apiFetch('/api/sports/items'),
-          apiFetch('/api/sports/items/sports'),
-        ]);
+      const [
+        usersResponse,
+        loansResponse,
+        itemsResponse,
+        sportsResponse,
+      ] = await Promise.all([
+        apiFetch('/api/users'),
+        apiFetch('/api/sports/loans'),
+        apiFetch('/api/sports/items'),
+        apiFetch('/api/sports/items/sports'),
+      ]);
 
-      setUsers(Array.isArray(usersResponse) ? usersResponse : usersResponse.users || []);
-      setLoans(Array.isArray(loansResponse) ? loansResponse : loansResponse.loans || []);
-      setItems(Array.isArray(itemsResponse) ? itemsResponse : itemsResponse.items || []);
-      setDeportes(Array.isArray(sportsResponse) ? sportsResponse : []);
+      setUsers(
+        Array.isArray(usersResponse)
+          ? usersResponse
+          : usersResponse.users || []
+      );
+
+      setLoans(
+        Array.isArray(loansResponse)
+          ? loansResponse
+          : loansResponse.loans || []
+      );
+
+      setItems(
+        Array.isArray(itemsResponse)
+          ? itemsResponse
+          : itemsResponse.items || []
+      );
+
+      setDeportes(
+        Array.isArray(sportsResponse) ? sportsResponse : []
+      );
     } catch (err) {
       setError(err.message);
     } finally {
@@ -50,6 +96,7 @@ function Admin() {
     }
   }
 
+  // LIMPIAR FORMULARIO
   function limpiarFormulario() {
     setItemEditando(null);
     setCodigo('');
@@ -57,8 +104,10 @@ function Admin() {
     setDeporte('');
     setEstadoFisico('NUEVO');
     setCantidadTotal(1);
+    setMostrarFormulario(false);
   }
 
+  // EDITAR MATERIAL
   function editarItem(item) {
     setItemEditando(item);
     setCodigo(item.codigo);
@@ -66,10 +115,16 @@ function Admin() {
     setDeporte(item.deporte);
     setEstadoFisico(item.estadoFisico);
     setCantidadTotal(item.cantidadTotal);
+    setMostrarFormulario(true);
     setError('');
     setMessage('');
+
+    document.getElementById('formulario-articulo')?.scrollIntoView({
+      behavior: 'smooth',
+    });
   }
 
+  // REGISTRAR O ACTUALIZAR MATERIAL
   async function guardarItem(e) {
     e.preventDefault();
 
@@ -112,6 +167,7 @@ function Admin() {
     }
   }
 
+  // RECIBIR MATERIAL
   async function recibirMaterial(loan) {
     const datos = devoluciones[loan.loanId] || {
       estadoDevolucion: 'BUENO',
@@ -142,6 +198,7 @@ function Admin() {
     }
   }
 
+  // CAMBIAR ROL DEL USUARIO
   async function cambiarRol(persona, nuevoRol) {
     try {
       setError('');
@@ -152,7 +209,10 @@ function Admin() {
         body: JSON.stringify({ rol: nuevoRol }),
       });
 
-      setMessage('Rol actualizado correctamente.');
+      setMessage(
+        `El rol de ${persona.nombre} se actualizó correctamente.`
+      );
+
       await cargarDatos();
     } catch (err) {
       setError(err.message);
@@ -160,6 +220,7 @@ function Admin() {
     }
   }
 
+  // ACTIVAR O DESACTIVAR USUARIO
   async function cambiarEstadoUsuario(persona) {
     const nuevoEstado = !persona.activo;
 
@@ -172,13 +233,17 @@ function Admin() {
         body: JSON.stringify({ activo: nuevoEstado }),
       });
 
-      setMessage('Estado del usuario actualizado correctamente.');
+      setMessage(
+        `El estado de ${persona.nombre} se actualizó correctamente.`
+      );
+
       await cargarDatos();
     } catch (err) {
       setError(err.message);
     }
   }
 
+  // ACTUALIZAR DATOS DE DEVOLUCIÓN
   function actualizarDevolucion(loanId, campo, valor) {
     setDevoluciones((prev) => ({
       ...prev,
@@ -195,292 +260,475 @@ function Admin() {
     cargarDatos();
   }, []);
 
-  if (loading) return <p>Cargando panel de administración...</p>;
+  if (loading) {
+    return <p>Cargando panel de administración...</p>;
+  }
 
   const prestamosActivos = loans.filter(
     (loan) => loan.estatus === 'ACTIVO'
   );
 
+  const solicitudesPendientes = loans.filter((loan) => {
+    const estatus = String(loan.estatus || '').toUpperCase();
+
+    return (
+      estatus === 'PENDIENTE' ||
+      estatus === 'PENDIENTE_APROBACION' ||
+      estatus === 'SOLICITADO'
+    );
+  });
+
+  const devolucionesPendientes = prestamosActivos;
+
+  // BUSCADOR DE INVENTARIO
+  const inventarioFiltrado = items.filter((item) => {
+    const busqueda = busquedaInventario.toLowerCase().trim();
+
+    return (
+      String(item.nombre || '').toLowerCase().includes(busqueda) ||
+      String(item.codigo || '').toLowerCase().includes(busqueda) ||
+      String(item.deporte || '').toLowerCase().includes(busqueda)
+    );
+  });
+
+  // BUSCADOR DE PRÉSTAMOS ACTIVOS
+  const prestamosFiltrados = prestamosActivos.filter((loan) => {
+    const busqueda = busquedaPrestamos.toLowerCase().trim();
+
+    return (
+      String(loan.item || '').toLowerCase().includes(busqueda) ||
+      String(loan.usuario || '').toLowerCase().includes(busqueda) ||
+      String(loan.matricula || '').toLowerCase().includes(busqueda) ||
+      String(loan.codigo || '').toLowerCase().includes(busqueda) ||
+      String(loan.canchaOActividad || '').toLowerCase().includes(busqueda)
+    );
+  });
+
+  // BUSCADOR DE RECEPCIÓN DE MATERIAL
+  const recepcionesFiltradas = devolucionesPendientes.filter((loan) => {
+    const busqueda = busquedaRecepcion.toLowerCase().trim();
+
+    return (
+      String(loan.item || '').toLowerCase().includes(busqueda) ||
+      String(loan.usuario || '').toLowerCase().includes(busqueda) ||
+      String(loan.matricula || '').toLowerCase().includes(busqueda) ||
+      String(loan.codigo || '').toLowerCase().includes(busqueda) ||
+      String(loan.canchaOActividad || '').toLowerCase().includes(busqueda)
+    );
+  });
+
+  // BUSCADOR DE USUARIOS
   const usuariosFiltrados = users.filter((persona) => {
-  const busqueda = busquedaUsuario.toLowerCase().trim();
+    const busqueda = busquedaUsuario.toLowerCase().trim();
+
+    return (
+      String(persona.nombre || '').toLowerCase().includes(busqueda) ||
+      String(persona.matricula || '').toLowerCase().includes(busqueda)
+    );
+  });
 
   return (
-    String(persona.nombre || '').toLowerCase().includes(busqueda) ||
-    String(persona.matricula || '').toLowerCase().includes(busqueda)
-  );
-});
-
-  return (
-    <section className="page-content">
-      <h1>Panel de administración</h1>
-      <p>Administra materiales, préstamos y usuarios del sistema.</p>
+    <main className="admin-page">
+      <header className="admin-header" id="inicio">
+        <h1>PANEL DE ADMINISTRACIÓN</h1>
+        <p>Administra materiales, préstamos y usuarios del sistema.</p>
+      </header>
 
       {error && <p className="error-message">{error}</p>}
       {message && <p className="success-message">{message}</p>}
 
-      <div className="summary-grid">
-        <article className="summary-card">
-          <h2>{users.length}</h2>
-          <p>Usuarios registrados</p>
-        </article>
-
-        <article className="summary-card">
+      {/* INDICADORES */}
+      <section className="admin-summary-grid">
+        <article className="admin-summary-card">
           <h2>{items.length}</h2>
-          <p>Materiales registrados</p>
+          <p>Total de artículos</p>
         </article>
 
-        <article className="summary-card">
+        <article className="admin-summary-card">
           <h2>{prestamosActivos.length}</h2>
           <p>Préstamos activos</p>
         </article>
-      </div>
 
-      <h2>{itemEditando ? 'Editar material' : 'Registrar material'}</h2>
+        <article className="admin-summary-card">
+          <h2>{solicitudesPendientes.length}</h2>
+          <p>Solicitudes pendientes</p>
+        </article>
 
-      <form className="data-card" onSubmit={guardarItem}>
-        {!itemEditando && (
-          <>
-            <label htmlFor="codigo">Código</label>
-            <input
-              id="codigo"
-              value={codigo}
-              onChange={(e) => setCodigo(e.target.value)}
-              placeholder="Ej. DEP-15"
-              required
-            />
+        <article className="admin-summary-card">
+          <h2>{devolucionesPendientes.length}</h2>
+          <p>Devoluciones pendientes</p>
+        </article>
+      </section>
 
-            <label htmlFor="nombre">Nombre del material</label>
-            <input
-              id="nombre"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              placeholder="Nombre del material"
-              required
-            />
+      {/* INVENTARIO DE MATERIAL DEPORTIVO */}
+      {activeTab === 'inventario' && (
+        <section className="admin-section" id="inventario">
+          <div className="admin-section-header">
+            <h2>Inventario de material deportivo</h2>
 
-            <label htmlFor="deporte">Deporte</label>
-            <select
-              id="deporte"
-              value={deporte}
-              onChange={(e) => setDeporte(e.target.value)}
-              required
-            >
-              <option value="">Selecciona un deporte</option>
-              {deportes.map((nombreDeporte) => (
-                <option key={nombreDeporte} value={nombreDeporte}>
-                  {nombreDeporte}
-                </option>
-              ))}
-            </select>
-          </>
-        )}
-
-        <label htmlFor="estadoFisico">Estado físico</label>
-        <input
-          id="estadoFisico"
-          value={estadoFisico}
-          onChange={(e) => setEstadoFisico(e.target.value)}
-          required
-        />
-
-        <label htmlFor="cantidadTotal">Cantidad total</label>
-        <input
-          id="cantidadTotal"
-          type="number"
-          min="1"
-          value={cantidadTotal}
-          onChange={(e) => setCantidadTotal(e.target.value)}
-          required
-        />
-
-        <div className="loan-modal-actions">
-          {itemEditando && (
             <button
               type="button"
-              className="cancel-button"
-              onClick={limpiarFormulario}
+              className="new-item-button"
+              onClick={() => {
+                limpiarFormulario();
+                setMostrarFormulario(true);
+                document.getElementById('formulario-articulo')?.scrollIntoView({
+                  behavior: 'smooth',
+                });
+              }}
             >
-              Cancelar edición
+              + Nuevo artículo
             </button>
-          )}
+          </div>
 
-          <button
-            type="submit"
-            className="action-button"
-            disabled={enviando}
-          >
-            {enviando
-              ? 'Guardando...'
-              : itemEditando
-                ? 'Actualizar material'
-                : 'Registrar material'}
-          </button>
-        </div>
-      </form>
-
-      <h2>Inventario de materiales</h2>
-
-      <div className="cards-grid">
-        {items.map((item) => (
-          <article className="data-card" key={item.id}>
-            <h3>{item.nombre}</h3>
-            <p><strong>Código:</strong> {item.codigo}</p>
-            <p><strong>Deporte:</strong> {item.deporte}</p>
-            <p><strong>Estado físico:</strong> {item.estadoFisico}</p>
-            <p><strong>Cantidad total:</strong> {item.cantidadTotal}</p>
-            <p><strong>Disponibles:</strong> {item.disponibles}</p>
-
-            <button
-              className="action-button"
-              onClick={() => editarItem(item)}
+          {mostrarFormulario && (
+            <form
+              id="formulario-articulo"
+              className="admin-form"
+              onSubmit={guardarItem}
             >
-              Editar material
-            </button>
-          </article>
-        ))}
-      </div>
+              <h2>
+                {itemEditando ? 'Editar material' : 'Registrar material'}
+              </h2>
 
-      <h2>Recepción de material</h2>
-      <p>Registra la devolución de los préstamos activos.</p>
+              {!itemEditando && (
+                <>
+                  <label htmlFor="codigo">Código</label>
+                  <input
+                    id="codigo"
+                    value={codigo}
+                    onChange={(e) => setCodigo(e.target.value)}
+                    placeholder="Ej. DEP-15"
+                    required
+                  />
 
-      <div className="cards-grid">
-        {prestamosActivos.map((loan) => {
-          const datos = devoluciones[loan.loanId] || {
-            estadoDevolucion: 'BUENO',
-            notas: '',
-          };
+                  <label htmlFor="nombre">Nombre del material</label>
+                  <input
+                    id="nombre"
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                    placeholder="Nombre del material"
+                    required
+                  />
 
-          return (
-            <article className="data-card" key={loan.loanId}>
-              <h3>{loan.item}</h3>
-              <p><strong>Usuario:</strong> {loan.usuario}</p>
-              <p><strong>Matrícula:</strong> {loan.matricula}</p>
-              <p><strong>Código:</strong> {loan.codigo}</p>
-              <p><strong>Cantidad:</strong> {loan.cantidad}</p>
-              <p><strong>Cancha o actividad:</strong> {loan.canchaOActividad}</p>
+                  <label htmlFor="deporte">Deporte</label>
+                  <select
+                    id="deporte"
+                    value={deporte}
+                    onChange={(e) => setDeporte(e.target.value)}
+                    required
+                  >
+                    <option value="">Selecciona un deporte</option>
+                    {deportes.map((nombreDeporte) => (
+                      <option key={nombreDeporte} value={nombreDeporte}>
+                        {nombreDeporte}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
 
-              <label htmlFor={`estado-${loan.loanId}`}>
-                Estado de devolución
-              </label>
-
+              <label htmlFor="estadoFisico">Estado físico</label>
               <select
-                id={`estado-${loan.loanId}`}
-                value={datos.estadoDevolucion}
-                onChange={(e) =>
-                  actualizarDevolucion(
-                    loan.loanId,
-                    'estadoDevolucion',
-                    e.target.value
-                  )
-                }
+                id="estadoFisico"
+                value={estadoFisico}
+                onChange={(e) => setEstadoFisico(e.target.value)}
+                required
               >
+                <option value="NUEVO">NUEVO</option>
                 <option value="BUENO">BUENO</option>
+                <option value="REGULAR">REGULAR</option>
                 <option value="DANADO">DAÑADO</option>
               </select>
 
-              <label htmlFor={`notas-${loan.loanId}`}>
-                Notas de devolución
-              </label>
-
-              <textarea
-                id={`notas-${loan.loanId}`}
-                value={datos.notas}
-                onChange={(e) =>
-                  actualizarDevolucion(
-                    loan.loanId,
-                    'notas',
-                    e.target.value
-                  )
-                }
-                placeholder="Observaciones del material..."
+              <label htmlFor="cantidadTotal">Cantidad total</label>
+              <input
+                id="cantidadTotal"
+                type="number"
+                min="1"
+                value={cantidadTotal}
+                onChange={(e) => setCantidadTotal(e.target.value)}
+                required
               />
 
-              <button
-                className="action-button"
-                onClick={() => recibirMaterial(loan)}
-                disabled={enviando}
-              >
-                Recibir material
-              </button>
-            </article>
-          );
-        })}
-      </div>
+              <div className="loan-modal-actions">
+                <button
+                  type="button"
+                  className="cancel-button"
+                  onClick={limpiarFormulario}
+                >
+                  Cancelar
+                </button>
 
-      {prestamosActivos.length === 0 && (
-        <p>No hay préstamos pendientes de devolución.</p>
+                <button
+                  type="submit"
+                  className="action-button"
+                  disabled={enviando}
+                >
+                  {enviando
+                    ? 'Guardando...'
+                    : itemEditando
+                      ? 'Actualizar material'
+                      : 'Registrar material'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="admin-search">
+            <input
+              type="text"
+              value={busquedaInventario}
+              onChange={(e) => setBusquedaInventario(e.target.value)}
+              placeholder="Buscar material por nombre, código o deporte..."
+            />
+          </div>
+
+          <div className="admin-items-grid">
+            {inventarioFiltrado.map((item) => (
+              <article className="admin-item-card" key={item.id}>
+                <h3>{item.nombre}</h3>
+                <p><strong>Código:</strong> {item.codigo}</p>
+                <p><strong>Deporte:</strong> {item.deporte}</p>
+                <p><strong>Estado físico:</strong> {item.estadoFisico}</p>
+                <p><strong>Cantidad total:</strong> {item.cantidadTotal}</p>
+                <p><strong>Disponibles:</strong> {item.disponibles}</p>
+
+                <button
+                  type="button"
+                  className="action-button"
+                  onClick={() => editarItem(item)}
+                >
+                  Editar material
+                </button>
+              </article>
+            ))}
+          </div>
+
+          {inventarioFiltrado.length === 0 && (
+            <p>No se encontraron materiales.</p>
+          )}
+        </section>
       )}
 
-      <h2>Gestión de usuarios</h2>
+      {/* PRÉSTAMOS ACTIVOS */}
+      {activeTab === 'prestamos' && (
+        <section className="admin-section" id="prestamos">
+          <h2>Préstamos activos</h2>
 
-<label htmlFor="buscarUsuario">
-  Buscar por nombre o matrícula
-</label>
+          <div className="admin-search">
+            <input
+              type="text"
+              value={busquedaPrestamos}
+              onChange={(e) => setBusquedaPrestamos(e.target.value)}
+              placeholder="Buscar por material, usuario, matrícula o cancha..."
+            />
+          </div>
 
-<input
-  id="buscarUsuario"
-  type="text"
-  value={busquedaUsuario}
-  onChange={(e) => setBusquedaUsuario(e.target.value)}
-  placeholder="Escribe un nombre o matrícula"
-/>
+          <div className="admin-table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Material</th>
+                  <th>Usuario</th>
+                  <th>Matrícula</th>
+                  <th>Código</th>
+                  <th>Cantidad</th>
+                  <th>Cancha / Actividad</th>
+                </tr>
+              </thead>
 
-<div className="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>Nombre</th>
-              <th>Matrícula</th>
-              <th>Correo</th>
-              <th>Rol</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
+              <tbody>
+                {prestamosFiltrados.map((loan) => (
+                  <tr key={loan.loanId}>
+                    <td>{loan.item}</td>
+                    <td>{loan.usuario}</td>
+                    <td>{loan.matricula}</td>
+                    <td>{loan.codigo}</td>
+                    <td>{loan.cantidad}</td>
+                    <td>{loan.canchaOActividad}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-          <tbody>
-            {usuariosFiltrados.map((persona) => {
-              const esUsuarioActual =
-                Number(persona.id) === Number(user.id);
+          {prestamosFiltrados.length === 0 && (
+            <p>No se encontraron préstamos activos.</p>
+          )}
+        </section>
+      )}
+
+      {/* RECEPCIÓN DE MATERIAL */}
+      {activeTab === 'devoluciones' && (
+        <section className="admin-section" id="devoluciones">
+          <h2>Recepción de material</h2>
+          <p>Registra la devolución de los préstamos activos.</p>
+
+          <div className="admin-search">
+            <input
+              type="text"
+              value={busquedaRecepcion}
+              onChange={(e) => setBusquedaRecepcion(e.target.value)}
+              placeholder="Buscar por material, usuario, matrícula o cancha..."
+            />
+          </div>
+
+          <div className="admin-loans-grid">
+            {recepcionesFiltradas.map((loan) => {
+              const datos = devoluciones[loan.loanId] || {
+                estadoDevolucion: 'BUENO',
+                notas: '',
+              };
 
               return (
-                <tr key={persona.id}>
-                  <td>{persona.nombre}</td>
-                  <td>{persona.matricula}</td>
-                  <td>{persona.email}</td>
-                  <td>
-                    <select
-                      value={persona.rol}
-                      disabled={esUsuarioActual}
-                      onChange={(e) =>
-                        cambiarRol(persona, e.target.value)
-                      }
-                    >
-                      <option value="USER">USER</option>
-                      <option value="ADMIN">ADMIN</option>
-                    </select>
-                  </td>
-                  <td>{persona.activo ? 'Activo' : 'Inactivo'}</td>
-                  <td>
-                    <button
-                      className="action-button"
-                      disabled={esUsuarioActual}
-                      onClick={() => cambiarEstadoUsuario(persona)}
-                    >
-                      {persona.activo ? 'Desactivar' : 'Activar'}
-                    </button>
-                  </td>
-                </tr>
+                <article className="admin-loan-card" key={loan.loanId}>
+                  <h3>{loan.item}</h3>
+                  <p><strong>Usuario:</strong> {loan.usuario}</p>
+                  <p><strong>Matrícula:</strong> {loan.matricula}</p>
+                  <p><strong>Código:</strong> {loan.codigo}</p>
+                  <p><strong>Cantidad:</strong> {loan.cantidad}</p>
+                  <p>
+                    <strong>Cancha o actividad:</strong>{' '}
+                    {loan.canchaOActividad}
+                  </p>
+
+                  <label htmlFor={`estado-${loan.loanId}`}>
+                    Estado de devolución
+                  </label>
+
+                  <select
+                    id={`estado-${loan.loanId}`}
+                    value={datos.estadoDevolucion}
+                    onChange={(e) =>
+                      actualizarDevolucion(
+                        loan.loanId,
+                        'estadoDevolucion',
+                        e.target.value
+                      )
+                    }
+                  >
+                    <option value="BUENO">BUENO</option>
+                    <option value="DANADO">DAÑADO</option>
+                  </select>
+
+                  <label htmlFor={`notas-${loan.loanId}`}>
+                    Notas de devolución
+                  </label>
+
+                  <textarea
+                    id={`notas-${loan.loanId}`}
+                    value={datos.notas}
+                    onChange={(e) =>
+                      actualizarDevolucion(
+                        loan.loanId,
+                        'notas',
+                        e.target.value
+                      )
+                    }
+                    placeholder="Observaciones del material..."
+                  />
+
+                  <button
+                    type="button"
+                    className="action-button"
+                    onClick={() => recibirMaterial(loan)}
+                    disabled={enviando}
+                  >
+                    Recibir material
+                  </button>
+                </article>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </div>
 
-      {usuariosFiltrados.length === 0 && (
-  <p>No se encontraron usuarios.</p>
-)}
-    </section>
+          {recepcionesFiltradas.length === 0 && (
+            <p>No se encontraron materiales pendientes de recepción.</p>
+          )}
+        </section>
+      )}
+
+      {/* GESTIÓN DE USUARIOS */}
+      {activeTab === 'usuarios' && (
+        <section className="admin-section" id="usuarios">
+          <h2>Gestión de usuarios</h2>
+
+          <div className="admin-search">
+            <label htmlFor="buscarUsuario">
+              Buscar por nombre o matrícula
+            </label>
+
+            <input
+              id="buscarUsuario"
+              type="text"
+              value={busquedaUsuario}
+              onChange={(e) => setBusquedaUsuario(e.target.value)}
+              placeholder="Escribe un nombre o matrícula"
+            />
+          </div>
+
+          <div className="admin-table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Matrícula</th>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {usuariosFiltrados.map((persona) => {
+                  const esUsuarioActual =
+                    Number(persona.id) === Number(user.id);
+
+                  return (
+                    <tr key={persona.id}>
+                      <td>{persona.nombre}</td>
+                      <td>{persona.matricula}</td>
+                      <td>{persona.email}</td>
+
+                      <td>
+                        <select
+                          value={persona.rol}
+                          disabled={esUsuarioActual}
+                          onChange={(e) =>
+                            cambiarRol(persona, e.target.value)
+                          }
+                        >
+                          <option value="USER">USER</option>
+                          <option value="ADMIN">ADMIN</option>
+                        </select>
+                      </td>
+
+                      <td>{persona.activo ? 'Activo' : 'Inactivo'}</td>
+
+                      <td>
+                        <button
+                          type="button"
+                          className="action-button"
+                          disabled={esUsuarioActual}
+                          onClick={() => cambiarEstadoUsuario(persona)}
+                        >
+                          {persona.activo ? 'Desactivar' : 'Activar'}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {usuariosFiltrados.length === 0 && (
+            <p>No se encontraron usuarios.</p>
+          )}
+        </section>
+      )}
+    </main>
   );
 }
 

@@ -6,7 +6,7 @@
 body {
   margin: 0;
   font-family: Arial, Helvetica, sans-serif;
-  background-color: #f1f5f9;
+  background-color: #ffffff;
   color: #1e293b;
 }
 
@@ -17,7 +17,7 @@ select {
 }
 
 h1 {
-  color: #172554;
+  color: #11224e;
 }
 
 .auth-container {

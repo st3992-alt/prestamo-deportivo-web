@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import './MisPrestamos.css';
 
 function MisPrestamos() {
   const [loans, setLoans] = useState([]);
@@ -37,12 +38,19 @@ function MisPrestamos() {
     cargarPrestamos();
   }, []);
 
-  function formatearFecha(fecha) {
+  function formatearHora(fecha) {
     if (!fecha) return 'No disponible';
 
-    return new Date(fecha).toLocaleString('es-MX', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
+    const fechaConvertida = new Date(fecha);
+
+    if (Number.isNaN(fechaConvertida.getTime())) {
+      return 'No disponible';
+    }
+
+    return fechaConvertida.toLocaleTimeString('es-MX', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
     });
   }
 
@@ -54,53 +62,109 @@ function MisPrestamos() {
     (loan) => loan.estatus === 'FINALIZADO'
   );
 
-  function mostrarPrestamo(loan) {
-    return (
-      <article className="data-card" key={loan.loanId}>
-        <h3>{loan.item}</h3>
-
-        <p><strong>Código:</strong> {loan.codigo}</p>
-        <p><strong>Deporte:</strong> {loan.deporte}</p>
-        <p><strong>Cantidad:</strong> {loan.cantidad}</p>
-        <p><strong>Cancha o actividad:</strong> {loan.canchaOActividad}</p>
-        <p><strong>Hora de salida:</strong> {formatearFecha(loan.horaSalida)}</p>
-        <p><strong>Hora de devolución:</strong> {formatearFecha(loan.horaDevolucion)}</p>
-        <p>
-          <strong>Estado:</strong>{' '}
-          {loan.estatus === 'ACTIVO' ? 'Activo' : 'Finalizado'}
-        </p>
-      </article>
-    );
+  if (loading) {
+    return <p>Cargando préstamos...</p>;
   }
 
-  if (loading) return <p>Cargando préstamos...</p>;
-
   return (
-    <section className="page-content">
-      <h1>Mis préstamos</h1>
-      <p>Consulta tus préstamos activos y el historial de devoluciones.</p>
+    <section className="loans-page">
 
-      {error && <p className="error-message">{error}</p>}
+      <header className="loans-header">
+        <h1>MIS PRÉSTAMOS DEPORTIVOS</h1>
+        <p>
+          Consulta el estado y el historial de tus préstamos
+          de material deportivo.
+        </p>
+      </header>
 
-      <h2>Préstamos activos</h2>
-
-      <div className="cards-grid">
-        {prestamosActivos.map(mostrarPrestamo)}
-      </div>
-
-      {prestamosActivos.length === 0 && (
-        <p>No tienes préstamos activos.</p>
+      {error && (
+        <p className="loans-error">{error}</p>
       )}
 
-      <h2>Historial de préstamos</h2>
+      <div className="loans-summary">
 
-      <div className="cards-grid">
-        {prestamosFinalizados.map(mostrarPrestamo)}
+        <article className="summary-card">
+          <h2>PRÉSTAMOS ACTIVOS</h2>
+
+          <strong>{prestamosActivos.length}</strong>
+
+          <p>Actualmente en uso</p>
+        </article>
+
+        <article className="summary-card">
+          <h2>FINALIZADOS</h2>
+
+          <strong>{prestamosFinalizados.length}</strong>
+
+          <p>Material devuelto</p>
+        </article>
+
       </div>
 
-      {prestamosFinalizados.length === 0 && (
-        <p>Aún no tienes préstamos finalizados.</p>
-      )}
+      <section className="loans-history">
+
+        <h2>Historial de mis préstamos</h2>
+
+        <p className="loans-description">
+          Consulta tus préstamos actuales y anteriores.
+        </p>
+
+        <div className="loans-table-container">
+
+          <table className="loans-table">
+
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th>Cantidad</th>
+                <th>Hora de salida</th>
+                <th>Cancha / Actividad</th>
+                <th>Estatus</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {loans.map((loan) => (
+                <tr key={loan.loanId}>
+
+                  <td>{loan.item || 'No disponible'}</td>
+
+                  <td>{loan.cantidad}</td>
+
+                  <td>{formatearHora(loan.horaSalida)}</td>
+
+                  <td>
+                    {loan.canchaOActividad || 'No disponible'}
+                  </td>
+
+                  <td>
+                    <span
+                      className={`loan-status ${
+                        loan.estatus === 'ACTIVO'
+                          ? 'active'
+                          : 'finished'
+                      }`}
+                    >
+                      {loan.estatus}
+                    </span>
+                  </td>
+
+                </tr>
+              ))}
+            </tbody>
+
+          </table>
+
+          {loans.length === 0 && (
+            <p className="loans-empty">
+              Aún no tienes préstamos registrados.
+            </p>
+          )}
+
+        </div>
+
+      </section>
+
     </section>
   );
 }

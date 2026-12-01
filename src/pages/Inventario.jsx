@@ -2,6 +2,22 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import './Inventario.css';
+
+// Imágenes del inventario
+import redVoleibol from '../assets/Red_Voleibol.jpg';
+import petos from '../assets/Petos.jpg';
+import conos from '../assets/Conos.jpg';
+import balonVoleibol from '../assets/balon-voleibol.jpg';
+import balonBasquetbol from '../assets/balon-basquetbol.jpg';
+import balonFutbol from '../assets/balon-futbol.jpg';
+import raqueta from '../assets/Raqueta.jpg';
+import pelotas from '../assets/Pelotas.jpg';
+import guanteBeisbol from '../assets/Guante_Beisbol.jpg';
+import bate from '../assets/Bate.jpg';
+import silbato from '../assets/Silbato.jpg';
+import cronometro from '../assets/Cronometro.jpg';
+import ajedrez from '../assets/Ajedrez.jpg';
 
 function Inventario() {
   const [items, setItems] = useState([]);
@@ -9,8 +25,13 @@ function Inventario() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
+
   const [deporte, setDeporte] = useState('');
   const [disponibilidad, setDisponibilidad] = useState('');
+
+  const [filtroDeporte, setFiltroDeporte] = useState('');
+  const [filtroDisponibilidad, setFiltroDisponibilidad] = useState('');
+
   const [itemSeleccionado, setItemSeleccionado] = useState(null);
   const [cantidad, setCantidad] = useState(1);
   const [canchaOActividad, setCanchaOActividad] = useState('');
@@ -61,8 +82,14 @@ function Inventario() {
 
     if (!itemSeleccionado) return;
 
-    if (!cantidad || cantidad < 1 || cantidad > itemSeleccionado.disponibles) {
-      setError('La cantidad debe ser mayor que cero y no superar las unidades disponibles.');
+    if (
+      !cantidad ||
+      cantidad < 1 ||
+      cantidad > itemSeleccionado.disponibles
+    ) {
+      setError(
+        'La cantidad debe ser mayor que cero y no superar las unidades disponibles.'
+      );
       return;
     }
 
@@ -105,91 +132,235 @@ function Inventario() {
     cargarDeportes();
   }, []);
 
+  // Relaciona cada material con su fotografía
+  function obtenerImagen(item) {
+    const nombre = (item.nombre || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+
+    if (nombre.includes('red') && nombre.includes('voleibol')) {
+      return redVoleibol;
+    }
+
+    if (nombre.includes('peto')) return petos;
+
+    if (nombre.includes('cono')) return conos;
+
+    if (nombre.includes('futbol')) return balonFutbol;
+
+    if (nombre.includes('basquet') || nombre.includes('basket')) {
+      return balonBasquetbol;
+    }
+
+    if (nombre.includes('voleibol') || nombre.includes('volleyball')) {
+      return balonVoleibol;
+    }
+
+    if (nombre.includes('raqueta')) return raqueta;
+
+    if (nombre.includes('pelota')) return pelotas;
+
+    if (nombre.includes('guante')) return guanteBeisbol;
+
+    if (nombre.includes('bate')) return bate;
+
+    if (nombre.includes('silbato')) return silbato;
+
+    if (nombre.includes('cronometro')) return cronometro;
+
+    if (nombre.includes('ajedrez') || nombre.includes('tablero')) {
+      return ajedrez;
+    }
+
+    return null;
+  }
+
   const itemsFiltrados = items.filter((item) => {
-    const coincideDeporte = !deporte || item.deporte === deporte;
+    const coincideDeporte =
+      !filtroDeporte || item.deporte === filtroDeporte;
 
     const coincideDisponibilidad =
-      disponibilidad === ''
+      filtroDisponibilidad === ''
         ? true
-        : disponibilidad === 'true'
+        : filtroDisponibilidad === 'true'
           ? item.disponibles > 0
           : item.disponibles <= 0;
 
     return coincideDeporte && coincideDisponibilidad;
   });
 
-  if (loading) return <p>Cargando inventario...</p>;
+  function buscarMaterial() {
+    setFiltroDeporte(deporte);
+    setFiltroDisponibilidad(disponibilidad);
+  }
+
+  if (loading) {
+    return <p>Cargando inventario...</p>;
+  }
 
   return (
-    <section className="page-content">
-      <h1>Inventario deportivo</h1>
-      <p>Consulta el material disponible para préstamo.</p>
+    <section className="inventory-page">
+
+      <header className="inventory-header">
+        <h1>INVENTARIO DE MATERIAL DEPORTIVO</h1>
+        <p>Consulta y solicita el material disponible</p>
+      </header>
 
       {error && <p className="error-message">{error}</p>}
       {message && <p className="success-message">{message}</p>}
 
-      <div className="filters-container">
-        <select
-          value={deporte}
-          onChange={(e) => setDeporte(e.target.value)}
-        >
-          <option value="">Todos los deportes</option>
-          {deportes.map((nombre) => (
-            <option key={nombre} value={nombre}>
-              {nombre}
-            </option>
-          ))}
-        </select>
+      <h2 className="inventory-section-title">
+        Encuentra tu material deportivo
+      </h2>
 
-        <select
-          value={disponibilidad}
-          onChange={(e) => setDisponibilidad(e.target.value)}
+      <div className="inventory-filters">
+
+        <div className="inventory-filter">
+          <label htmlFor="filtro-deporte">
+            Disciplina deportiva
+          </label>
+
+          <select
+            id="filtro-deporte"
+            value={deporte}
+            onChange={(e) => setDeporte(e.target.value)}
+          >
+            <option value="">Todos</option>
+
+            {deportes.map((nombre) => (
+              <option key={nombre} value={nombre}>
+                {nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="inventory-filter">
+          <label htmlFor="filtro-disponibilidad">
+            Disponibilidad
+          </label>
+
+          <select
+            id="filtro-disponibilidad"
+            value={disponibilidad}
+            onChange={(e) => setDisponibilidad(e.target.value)}
+          >
+            <option value="">Todos</option>
+            <option value="true">Disponible</option>
+            <option value="false">No disponible</option>
+          </select>
+        </div>
+
+        <button
+          className="inventory-search-button"
+          type="button"
+          onClick={buscarMaterial}
         >
-          <option value="">Todas las disponibilidades</option>
-          <option value="true">Disponible</option>
-          <option value="false">No disponible</option>
-        </select>
+          Buscar material
+        </button>
+
       </div>
 
-      <div className="cards-grid">
-        {itemsFiltrados.map((item) => (
-          <article className="data-card" key={item.id}>
-            <h3>{item.nombre || 'Material deportivo'}</h3>
-            <p><strong>Código:</strong> {item.codigo}</p>
-            <p><strong>Deporte:</strong> {item.deporte}</p>
-            <p><strong>Estado físico:</strong> {item.estadoFisico}</p>
-            <p><strong>Cantidad disponible:</strong> {item.disponibles}</p>
+      <div className="inventory-grid">
 
-            {user?.rol === 'USER' && (
-              <button
-                className="action-button"
-                onClick={() => abrirFormulario(item)}
-                disabled={item.disponibles <= 0}
-              >
-                Solicitar préstamo
-              </button>
-            )}
-          </article>
-        ))}
+        {itemsFiltrados.map((item) => {
+          const imagen = obtenerImagen(item);
+          const disponible = item.disponibles > 0;
+          const estado = (item.estadoFisico || 'SIN REGISTRAR').toUpperCase();
+
+          const estadoBueno =
+            estado === 'BUENO' || estado === 'NUEVO';
+
+          return (
+            <article className="inventory-card" key={item.id}>
+
+              <div className="inventory-card-top">
+                <span>{item.codigo}</span>
+
+                <span
+                  className={`stock-badge ${
+                    estadoBueno ? 'available' : 'unavailable'
+                  }`}
+                >
+                  {estado}
+                </span>
+              </div>
+
+              <div className="inventory-image-container">
+                {imagen ? (
+                  <img src={imagen} alt={item.nombre} />
+                ) : (
+                  <div className="inventory-image-placeholder">
+                    Material deportivo
+                  </div>
+                )}
+              </div>
+
+              <div className="inventory-card-info">
+
+                <h3>{item.nombre || 'Material deportivo'}</h3>
+
+                <p>
+                  Disciplina: {item.deporte}
+                </p>
+
+                <strong className="inventory-quantity">
+                  {item.disponibles}
+                </strong>
+
+                <p className="inventory-quantity-label">
+                  Unidades disponibles
+                </p>
+
+              </div>
+
+              {user?.rol === 'USER' && (
+                <button
+                  className="inventory-loan-button"
+                  onClick={() => abrirFormulario(item)}
+                  disabled={!disponible}
+                >
+                  Solicitar préstamo
+                </button>
+              )}
+
+            </article>
+          );
+        })}
+
       </div>
 
       {itemsFiltrados.length === 0 && (
-        <p>No hay artículos que coincidan con los filtros.</p>
+        <p className="inventory-empty">
+          No hay artículos que coincidan con los filtros.
+        </p>
       )}
 
       {itemSeleccionado && (
         <div className="loan-modal-overlay">
+
           <form className="loan-modal" onSubmit={solicitarPrestamo}>
+
             <h2>Solicitar préstamo</h2>
 
-            <p><strong>Material:</strong> {itemSeleccionado.nombre}</p>
-            <p><strong>Deporte:</strong> {itemSeleccionado.deporte}</p>
+            <p>
+              <strong>Material:</strong> {itemSeleccionado.nombre}
+            </p>
+
+            <p>
+              <strong>Deporte:</strong> {itemSeleccionado.deporte}
+            </p>
+
             <p>
               <strong>Unidades disponibles:</strong>{' '}
               {itemSeleccionado.disponibles}
             </p>
 
-            <label htmlFor="cantidad">Cantidad solicitada</label>
+            <label htmlFor="cantidad">
+              Cantidad solicitada
+            </label>
+
             <input
               id="cantidad"
               type="number"
@@ -203,6 +374,7 @@ function Inventario() {
             <label htmlFor="canchaOActividad">
               Cancha o actividad
             </label>
+
             <input
               id="canchaOActividad"
               type="text"
@@ -213,6 +385,7 @@ function Inventario() {
             />
 
             <div className="loan-modal-actions">
+
               <button
                 type="button"
                 className="cancel-button"
@@ -229,10 +402,14 @@ function Inventario() {
               >
                 {enviando ? 'Enviando...' : 'Confirmar préstamo'}
               </button>
+
             </div>
+
           </form>
+
         </div>
       )}
+
     </section>
   );
 }

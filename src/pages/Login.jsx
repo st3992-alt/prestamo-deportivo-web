@@ -18,16 +18,24 @@ function Login() {
     event.preventDefault();
     setError('');
 
+    // Validar campos vacíos
     if (!email.trim() || !password.trim()) {
       setError('Completa todos los campos.');
       return;
     }
 
+    // Validar longitud de contraseña
+    if (password.length < 8) {
+      setError('La contraseña tiene que tener minimo 8 digitos.');
+      return;
+    }
+
+    // Iniciar sesión solamente si pasa las validaciones
     try {
       setLoading(true);
 
       const loggedUser = await login({
-        email,
+        email: email.trim(),
         password,
       });
 

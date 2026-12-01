@@ -1,0 +1,182 @@
+
+/* Página principal */
+.loans-page {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 5px 30px;
+  color: #000000;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Encabezado */
+.loans-page .loans-header {
+  margin-bottom: 18px;
+}
+
+.loans-page .loans-header h1 {
+  margin: 0 0 5px !important;
+  color: #000000 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+
+.loans-page .loans-header p {
+  margin: 0;
+  color: #000000;
+  font-size: 11px;
+}
+
+/* Tarjetas de resumen */
+.loans-page .loans-summary {
+  display: grid;
+  grid-template-columns: repeat(2, 190px);
+  gap: 15px;
+  margin-bottom: 25px;
+  width: 100%;
+}
+
+.loans-page .summary-card {
+  width: 190px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 10px;
+  background: #e4eaf5;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.loans-page .summary-card h2 {
+  margin: 0 0 5px !important;
+  color: #000000 !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+.loans-page .summary-card strong {
+  display: block;
+  color: #22c55e;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.loans-page .summary-card p {
+  margin: 3px 0 0;
+  color: #000000;
+  font-size: 10px;
+}
+
+/* Historial */
+.loans-page .loans-history {
+  margin-top: 15px;
+}
+
+.loans-page .loans-history h2 {
+  margin: 0 0 5px;
+  color: #000000;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.loans-page .loans-description {
+  margin: 0 0 12px;
+  color: #000000;
+  font-size: 11px;
+}
+
+/* Tabla */
+.loans-page .loans-table-container {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid #dbe1e8;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.loans-page .loans-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  text-align: center;
+}
+
+.loans-page .loans-table thead {
+  background: #f1f5f4;
+}
+
+.loans-page .loans-table th {
+  padding: 11px 8px;
+  color: #000000;
+  font-size: 10px;
+  font-weight: 600;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.loans-page .loans-table td {
+  padding: 12px 8px;
+  color: #000000;
+  font-size: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.loans-page .loans-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Estados */
+.loans-page .loan-status {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.loans-page .loan-status.active {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.loans-page .loan-status.finished {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+/* Mensajes */
+.loans-page .loans-empty {
+  padding: 18px;
+  color: #000000;
+  text-align: center;
+  font-size: 12px;
+}
+
+.loans-page .loans-error {
+  margin: 12px 0;
+  padding: 10px;
+  color: #b91c1c;
+  background: #fee2e2;
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+/* Adaptación móvil */
+@media (max-width: 650px) {
+  .loans-page .loans-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .loans-page .summary-card {
+    width: 100%;
+  }
+
+  .loans-page .loans-table {
+    min-width: 600px;
+  }
+}

@@ -1,48 +1,74 @@
-
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+﻿
+import { NavLink, Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './Layout.css';
 
 function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   function handleLogout() {
     logout();
     navigate('/login');
   }
 
+  const esAdministrador = user?.rol === 'ADMIN';
+
+  const pestañaActual = location.state?.adminTab || 'inventario';
+
   return (
     <div className="app-layout">
-      <header className="navbar">
-        <h2>Préstamo Deportivo</h2>
+      <aside className="sidebar">
+        <h2 className="sidebar-title">PRÉSTAMO DEPORTIVO</h2>
 
-        <nav>
-          <NavLink to="/inventario">
-            Inventario
-          </NavLink>
+        <nav className="sidebar-nav">
+          {esAdministrador ? (
+            <>
+              <Link
+                to="/admin"
+                state={{ adminTab: 'inventario' }}
+                className={pestañaActual === 'inventario' ? 'active' : ''}
+              >
+                Inventario de material deportivo
+              </Link>
 
-          <NavLink to="/mis-prestamos">
-            Mis préstamos
-          </NavLink>
+              <Link
+                to="/admin"
+                state={{ adminTab: 'prestamos' }}
+                className={pestañaActual === 'prestamos' ? 'active' : ''}
+              >
+                Préstamos activos
+              </Link>
 
-          {user?.rol === 'ADMIN' && (
-            <NavLink to="/admin">
-              Administración
-            </NavLink>
+              <Link
+                to="/admin"
+                state={{ adminTab: 'devoluciones' }}
+                className={pestañaActual === 'devoluciones' ? 'active' : ''}
+              >
+                Recepción de material
+              </Link>
+
+              <Link
+                to="/admin"
+                state={{ adminTab: 'usuarios' }}
+                className={pestañaActual === 'usuarios' ? 'active' : ''}
+              >
+                Gestión de usuarios
+              </Link>
+            </>
+          ) : (
+            <>
+              <NavLink to="/inventario">Inventario</NavLink>
+              <NavLink to="/mis-prestamos">Mis préstamos</NavLink>
+            </>
           )}
         </nav>
 
-        <div className="navbar-user">
-          <span>
-            {user?.nombre || user?.email || user?.matricula}
-          </span>
-
-          <button onClick={handleLogout}>
-            Cerrar sesión
-          </button>
+        <div className="sidebar-bottom">
+          <button onClick={handleLogout}>Cerrar sesión</button>
         </div>
-      </header>
+      </aside>
 
       <main className="page-content">
         <Outlet />

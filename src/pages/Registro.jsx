@@ -7,12 +7,12 @@ import Button from '../components/Button';
 
 function Registro() {
   const [form, setForm] = useState({
-  nombre: '',
-  matricula: '',
-  email: '',
-  password: '',
-  confirmarPassword: '',
-});
+    nombre: '',
+    matricula: '',
+    email: '',
+    password: '',
+    confirmarPassword: '',
+  });
 
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -39,6 +39,12 @@ function Registro() {
       setError('Todos los campos son obligatorios.');
       return;
     }
+
+    if (form.password.length < 8) {
+      setError('La contraseña tiene que tener minimo 8 digitos.');
+      return;
+    }
+
     if (form.password !== form.confirmarPassword) {
       setError('Las contraseñas no coinciden.');
       return;
@@ -49,10 +55,9 @@ function Registro() {
 
       const { confirmarPassword, ...datosRegistro } = form;
 
-        await register({
-          ...datosRegistro,
-          rol: 'USER',
-        });
+      await register({
+        ...datosRegistro,
+      });
 
       setMessage('Registro realizado. Ya puedes iniciar sesión.');
 
