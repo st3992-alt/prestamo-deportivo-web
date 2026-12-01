@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import './Inventario.css';
 
 // Imágenes del inventario
-import redVoleibol from '../assets/Red_Voleibol.jpg';
+import redVoleibol from '../assets/Red_Voleibol.JPG';
 import petos from '../assets/Petos.jpg';
 import conos from '../assets/Conos.jpg';
 import balonVoleibol from '../assets/balon-voleibol.jpg';
